@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: sweet_shop_db
+    environment:
+      POSTGRES_USER: sweet_user
+      POSTGRES_PASSWORD: sweet_pass
+      POSTGRES_DB: sweet_shop
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - sweet_shop_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sweet_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./PHASE-1-BACKEND/backend
+      dockerfile: Dockerfile
+    container_name: sweet_shop_backend
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: development
+      DB_HOST: postgres
+      DB_USER: sweet_user
+      DB_PASSWORD: sweet_pass
+      DB_NAME: sweet_shop
+      DB_PORT: 5432
+      JWT_SECRET: your_secret_key_change_in_prod
+      CORS_ORIGIN: http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - sweet_shop_network
+    volumes:
+      - ./PHASE-1-BACKEND/backend/src:/app/src
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: sweet_shop_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      VITE_API_URL: http://localhost:5000/api
+    depends_on:
+      - backend
+    networks:
+      - sweet_shop_network
+    volumes:
+      - ./frontend/src:/app/src
+
+volumes:
+  postgres_data:
+
+networks:
+  sweet_shop_network:
+    driver: bridge

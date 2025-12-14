@@ -1,0 +1,38 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+
+      - name: Backend Build & Test
+        working-directory: PHASE-1-BACKEND/backend
+        run: |
+          npm ci
+          npm run build
+          npm test
+
+      - name: Frontend Build & Test
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npm test -- --run
+
+      - name: Build Docker images
+        run: |
+          docker build -t sweet-shop-backend:latest PHASE-1-BACKEND/backend
+          docker build -t sweet-shop-frontend:latest frontend
+
+      - name: Deploy (if configured)
+        run: echo "Deploy to production"
